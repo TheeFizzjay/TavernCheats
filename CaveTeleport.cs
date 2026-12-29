@@ -72,11 +72,14 @@ namespace TavernCheats
         {
             message = "";
             int layer;
-            if (!int.TryParse((text ?? "").Trim(), out layer) || layer < 0 || layer > 10000)
+            if (!int.TryParse((text ?? "").Trim(), out layer) || layer < 0 || layer > 1000)
             {
-                message = "Enter a cave layer ID from 0 to 10000 (for example 9 or 19)";
+                message = "Enter a cave layer number, such as 1, 2 or 3";
                 return false;
             }
+            // Layer 1 is ID 9, layer 2 is ID 19, and so on.
+            int number = layer;
+            if (layer > 0) layer = layer * 10 - 1;
 
             try
             {
@@ -120,14 +123,14 @@ namespace TavernCheats
 
                 if (!LoadDestination(chunkManager, chunk, position))
                 {
-                    message = "The destination chunk for cave layer " + layer + " did not load; no teleport was performed";
+                    message = "The destination chunk for cave layer " + number + " did not load; no teleport was performed";
                     return false;
                 }
 
                 if (!alwaysArrive)
                 {
                     MoveOnce(current, position, forward);
-                    message = "Teleported to cave layer " + layer;
+                    message = "Teleported to cave layer " + number;
                     MelonLogger.Msg("Cave teleport: layer " + layer + " at " + position);
                     return true;
                 }
@@ -144,7 +147,7 @@ namespace TavernCheats
                 };
                 arrivals.Add(arrival);
                 ApplyArrival(arrival, current, chunkManager);
-                message = "Teleporting to cave layer " + layer + "; arrival safety anchor and MoveToSafety guard enabled";
+                message = "Teleporting to cave layer " + number + "; arrival safety anchor and MoveToSafety guard enabled";
                 MelonLogger.Msg("Cave teleport: layer " + layer + " at " + position + "; always-on arrival enabled; safetyGuard=" + safetyHookReady);
                 return true;
             }
@@ -301,7 +304,7 @@ namespace TavernCheats
 
             if (!hasProxy && !hasLayer)
             {
-                error = "Cave layer " + layer + " is not available or loaded yet";
+                error = "Cave layer " + ((layer + 1) / 10) + " is not available or loaded yet";
                 return false;
             }
 

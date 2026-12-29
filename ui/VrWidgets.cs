@@ -225,7 +225,7 @@ namespace TaleVr
 
         public override void Refresh()
         {
-            socket.color = Value ? VrTheme.Moss : VrTheme.Bark;
+            VrDraw.Skin(socket, Value ? VrTex.Gold : VrTex.Metal, 110, 40);
             knob.rectTransform.anchoredPosition = new Vector2(Value ? 58f : 4f, -4f);
             state.text = Value ? "On" : "Off";
         }

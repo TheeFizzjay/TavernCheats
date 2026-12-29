@@ -263,6 +263,7 @@ namespace TavernCheats
             {
                 if (__state.Instant && NetworkSceneManager.IsServer)
                     ForceRemainingHealth(__state.Detector, __state.Hit);
+                if (__state.Instant) AutoPickup.Mined(__state.Detector.transform.position);
                 if (__state.Circle)
                     ApplyCircle(__state.Detector, __state.Hit, null);
             }
@@ -430,6 +431,7 @@ namespace TavernCheats
                 if (forceInstant && NetworkSceneManager.IsServer)
                     hit.HealthMultiplier = Mathf.Max(hit.HealthMultiplier, InstantMultiplier);
                 hit.Hit();
+                if (forceInstant) AutoPickup.Mined(point);
                 if (forceInstant && NetworkSceneManager.IsServer)
                     ForceRemainingHealth(detector, hit);
                 return true;

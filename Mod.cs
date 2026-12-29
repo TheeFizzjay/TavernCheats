@@ -30,18 +30,29 @@ namespace TavernCheats
         readonly List<VrButton> teleportLocationButtons = new List<VrButton>();
         bool teleportLocationsDirty;
 
+        VrTab savedItemsTab;
+        VrTextField savedItemNameWidget;
+        VrTextField savedItemAmountWidget;
+        VrLabel savedItemCountWidget;
+        VrButton[] savedItemButtons = new VrButton[0];
+        VrButton[] savedItemRemoveButtons = new VrButton[0];
+        bool savedItemsDirty;
+
         public override void OnInitializeMelon()
         {
             Fly.MenuResolver = () => menu;
             NoClip.MenuResolver = () => menu;
             HandsOnly.MenuResolver = () => menu;
             HandsOnly.HeadResolver = FindCamera;
+            OreSwap.Notify = message => menu?.Toast(message);
             SpeedModifier.MenuResolver = () => menu;
             RayGrab.MenuResolver = () => menu;
 
             SpeedModifier.Initialize();
             TeleportLocations.Changed += SyncTeleportLocations;
             TeleportLocations.Initialize();
+            SavedItems.Changed += SyncSavedItems;
+            SavedItems.Initialize();
 
             // One bubble on the game's quick-access (radial) wheel.
             // "Open Menu" opens the TaleVr world-space menu; all cheats stay in that menu.
@@ -84,14 +95,29 @@ namespace TavernCheats
                 MelonLogger.Warning("no camera yet, can't spawn the menu");
                 return;
             }
-            if (menu.HeadOverride == null) menu.HeadOverride = FindCamera();
-            menu.ToggleOpen();
+            // Teleporting can swap the camera or strand the menu, so look again.
+            menu.HeadOverride = FindCamera();
+            if (menu.IsOpen && menu.IsLost) menu.Recenter();
+            else menu.ToggleOpen();
             MelonLogger.Msg("TavernCheats: menu " + (menu.IsOpen ? "opened" : "closed"));
         }
 
         void EnsureMenu()
         {
-            if (menu != null) return;
+            if (menu != null && menu.IsAlive) return;
+            if (menu != null)
+            {
+                MelonLogger.Warning("TavernCheats: menu was destroyed, rebuilding");
+                menu.Pointer.Dispose();
+                menu = null;
+                teleportLocationButtons.Clear();
+                savedItemButtons = new VrButton[0];
+                savedItemRemoveButtons = new VrButton[0];
+                savedItemsTab = null;
+                savedItemNameWidget = null;
+                savedItemAmountWidget = null;
+                savedItemCountWidget = null;
+            }
             var head = FindCamera();
             if (head == null) return;
             try
@@ -107,6 +133,12 @@ namespace TavernCheats
                 noClipWidget.Hint("Disable local controller world collision; saves and restores controller and collider-pair states");
                 handsOnlyWidget = cheats.Toggle("Hands-only (experimental)", HandsOnly.IsOn(), v => HandsOnly.Set(v));
                 handsOnlyWidget.Hint("Push off the world with your hands. Turns No Clip on while active");
+                cheats.Toggle("Custom ore look", OreSwap.Enabled, v => OreSwap.Set(v))
+                    .Hint("Swaps ore shapes and materials. Only you see it");
+                cheats.Toggle("Full bright", FullBright.Enabled, v => FullBright.Set(v))
+                    .Hint("Daylight everywhere. Only you see it");
+                cheats.Toggle("Boy skin", BodySwap.Enabled, v => BodySwap.Set(v))
+                    .Hint("Changes your body texture only. Only you see it");
                 speedWidget = cheats.TextField("Speed multiplier", SpeedModifier.GetText(), v => { });
                 speedWidget.Hint("1 = normal; scales walking, running, minimum speed and movement clamp");
                 speedWidget.Submitted += text => SpeedModifier.Set(text);
@@ -126,6 +158,19 @@ namespace TavernCheats
                 grab.Button("Grab by name sequentially", () => RayGrab.GrabByName(nameWidget.Value, amountWidget.Value));
                 grab.Button("Cancel name grab and release current", () => RayGrab.CancelNameGrab(true));
 
+                savedItemsTab = menu.Tab("Saved Items");
+                savedItemsTab.Header("Saved Items");
+                savedItemNameWidget = savedItemsTab.TextField("Item name to save", "", v => { });
+                savedItemNameWidget.Hint("Case-insensitive partial name; saved permanently on this device");
+                savedItemsTab.Button("Save item name", SaveSavedItem)
+                    .Hint("Adds the name to the saved string array");
+                savedItemAmountWidget = savedItemsTab.TextField("Amount (blank = all)", "", v => { });
+                savedItemAmountWidget.Hint("Used by each saved item's Grab button");
+                savedItemCountWidget = savedItemsTab.Label("");
+                savedItemsTab.Toggle("Ignore bag and hotbar", RayGrab.ExcludeInventory, v => RayGrab.SetExcludeInventory(v))
+                    .Hint("Name grabs skip your bag and hotbar, but hand-held items remain eligible; world and shelf items are always available");
+                RebuildSavedItems();
+
                 var mining = menu.Tab("Mining");
                 mining.Header("Mining");
                 mining.Label("Swing modes are optional; the buttons perform an immediate hit.");
@@ -137,9 +182,11 @@ namespace TavernCheats
                 mining.Toggle("Instant break (authoritative only)", Mining.InstantBreak, v => Mining.InstantBreak = v)
                     .Hint("Authoritative local process: uses normal damage/death/drops. Quest client: creates a full-effectiveness hit; the server decides");
                 mining.Button("Break aimed rock now", () => menu.Toast(Mining.TriggerInstantBreak(), 4f));
+                mining.Toggle("Auto pick up mined ore", AutoPickup.Enabled, v => AutoPickup.Enabled = v)
+                    .Hint("After an instant mine: same-ore stacks first, then your bag, then empty slots");
                 mining.Header("Cave teleport");
-                caveLayerWidget = mining.TextField("Cave layer ID", "", v => { });
-                caveLayerWidget.Hint("Exact loaded layer ID; the level-select layers are commonly 9, 19, 29, and so on");
+                caveLayerWidget = mining.TextField("Cave layer", "", v => { });
+                caveLayerWidget.Hint("Type 1, 2, 3 and so on. 0 is layer ID 0");
                 mining.Button("Teleport to cave layer", () =>
                 {
                     string message;
@@ -157,7 +204,7 @@ namespace TavernCheats
                 teleportCountWidget = teleportTab.Label("");
                 RebuildTeleportLocationButtons();
 
-                MelonLogger.Msg("TavernCheats: TaleVr menu built with Cheats, Grab, Mining, and Teleport tabs");
+                MelonLogger.Msg("TavernCheats: TaleVr menu built with Cheats, Grab, Saved Items, Mining, and Teleport tabs");
             }
             catch (Exception e)
             {
@@ -183,6 +230,57 @@ namespace TavernCheats
             teleportLocationsDirty = true;
         }
 
+        void SaveSavedItem()
+        {
+            if (savedItemNameWidget == null) return;
+            string message;
+            if (SavedItems.Add(savedItemNameWidget.Value, out message))
+                savedItemNameWidget.Set("", false);
+            if (menu != null) menu.Toast(message, 3.5f);
+        }
+
+        void GrabSavedItem(string name)
+        {
+            string amount = savedItemAmountWidget != null ? savedItemAmountWidget.Value : "";
+            RayGrab.GrabByName(name, amount);
+        }
+
+        void RemoveSavedItem(string name)
+        {
+            string message;
+            SavedItems.Remove(name, out message);
+            if (menu != null) menu.Toast(message, 3.5f);
+        }
+
+        void SyncSavedItems()
+        {
+            savedItemsDirty = true;
+        }
+
+        void RebuildSavedItems()
+        {
+            savedItemsDirty = false;
+            if (savedItemsTab == null || savedItemCountWidget == null) return;
+
+            foreach (VrButton button in savedItemButtons) savedItemsTab.Remove(button);
+            foreach (VrButton button in savedItemRemoveButtons) savedItemsTab.Remove(button);
+            savedItemButtons = new VrButton[SavedItems.Count];
+            savedItemRemoveButtons = new VrButton[SavedItems.Count];
+
+            savedItemCountWidget.Text = SavedItems.Count == 0
+                ? "No saved items yet. Enter an item name above."
+                : "Saved item names: " + SavedItems.Count + ". Click Grab next to a name.";
+
+            for (int i = 0; i < SavedItems.Count; i++)
+            {
+                string captured = SavedItems.Get(i);
+                savedItemButtons[i] = savedItemsTab.Button("Grab: " + captured, () => GrabSavedItem(captured));
+                savedItemButtons[i].Hint("Grab this saved item name using the amount above");
+                savedItemRemoveButtons[i] = savedItemsTab.Button("Remove: " + captured, () => RemoveSavedItem(captured));
+                savedItemRemoveButtons[i].Hint("Remove this name from the saved array");
+            }
+        }
+
         void RebuildTeleportLocationButtons()
         {
             teleportLocationsDirty = false;
@@ -202,7 +300,12 @@ namespace TavernCheats
                 VrButton button = teleportTab.Button("Teleport: " + location.Name, () =>
                 {
                     string message;
-                    TeleportLocations.Teleport(captured, out message);
+                    bool moved = TeleportLocations.Teleport(captured, out message);
+                    if (moved)
+                    {
+                        HandsOnly.Teleported();
+                        menu?.Close();
+                    }
                     if (menu != null) menu.Toast(message, 3.5f);
                 });
                 button.Hint("Teleport to this saved feet position and facing direction");
@@ -260,10 +363,14 @@ namespace TavernCheats
         public override void OnDeinitializeMelon()
         {
             TeleportLocations.Changed -= SyncTeleportLocations;
+            SavedItems.Changed -= SyncSavedItems;
             Mining.Shutdown();
             CaveTeleport.Shutdown();
             RayGrab.Shutdown();
             SpeedModifier.Shutdown();
+            OreSwap.Set(false);
+            FullBright.Set(false);
+            BodySwap.Set(false);
             HandsOnly.Set(false);
             // Do not leave the local player without collision after unloading the mod.
             NoClip.Set(false);
@@ -274,11 +381,16 @@ namespace TavernCheats
             try
             {
                 if (teleportLocationsDirty) RebuildTeleportLocationButtons();
+                if (savedItemsDirty) RebuildSavedItems();
                 EnsureMenu();
                 NoClip.Update();
                 HandsOnly.Update();
                 SpeedModifier.Update();
                 RayGrab.Update();
+                OreSwap.Update();
+                AutoPickup.Update();
+                FullBright.Update();
+                BodySwap.Update();
                 CaveTeleport.Update();
                 if (menu != null)
                 {

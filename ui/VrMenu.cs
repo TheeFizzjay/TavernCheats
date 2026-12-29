@@ -141,6 +141,14 @@ namespace TaleVr
             root.localScale = Vector3.one * (UnitSize * Scale);
         }
 
+        public bool IsAlive { get { return root != null && canvas != null; } }
+
+        // True when an open menu has been left behind, e.g. by a teleport.
+        public bool IsLost
+        {
+            get { var head = Head; return head != null && Vector3.Distance(head.transform.position, root.position) > 2f; }
+        }
+
         public void Toast(string message, float seconds = 2.5f)
         {
             toastText.text = message;
@@ -217,8 +225,21 @@ namespace TaleVr
 
         void BuildFrame(string title)
         {
+            // Stacked slices behind the frame give the menu a solid side.
+            for (int i = 7; i >= 1; i--)
+            {
+                var slice = VrDraw.Panel(root, -18f, -18f, Width + 36f, Height + 36f, VrTheme.GoldDark);
+                slice.color = new Color(0.4f, 0.4f, 0.42f);
+                VrDraw.Depth(slice, i * 4f);
+            }
+            // Iron border behind the frame, with a rivet in each corner.
+            VrDraw.Panel(root, -18f, -18f, Width + 36f, Height + 36f, VrTheme.GoldDark).color = Color.white;
             panel = VrDraw.Panel(root, 0f, 0f, Width, Height, VrTheme.Walnut).rectTransform;
-            VrDraw.Label(panel, title, 40f, 16f, 344f, 72f, 42f, VrTheme.Cream);
+            foreach (var corner in new[] { new Vector2(-14f, -14f), new Vector2(Width + 2f, -14f), new Vector2(-14f, Height + 2f), new Vector2(Width + 2f, Height + 2f) })
+                VrDraw.Panel(panel, corner.x, corner.y, 12f, 12f, new Color(0.62f, 0.64f, 0.67f), VrSurface.Disc);
+            VrDraw.Panel(panel, 20f, 12f, 208f, 80f, VrTheme.Parchment, VrSurface.Parchment);
+            VrDraw.Picture(panel, VrTex.Logo, 32f, 20f, 184f, 64f);
+            VrDraw.Picture(panel, VrTex.Badge, Width - 66f, Height - 66f, 54f, 56f);
 
             var search = VrDraw.Panel(panel, 396f, 24f, 380f, 56f, VrTheme.Parchment, VrSurface.Parchment);
             searchText = VrDraw.Label(search.rectTransform, "Search", 18f, 0f, 344f, 56f, 28f, VrTheme.Ink);
@@ -239,7 +260,7 @@ namespace TaleVr
 
             emptyText = VrDraw.Label(panel, "No matches. Try a shorter word.", PageX, PageY + 200f, PageW, 40f, 28f, VrTheme.Ink, TextAlignmentOptions.Center);
             emptyText.gameObject.SetActive(false);
-            footer = VrDraw.Label(panel, "", PageX, 620f, PageW, 40f, 22f, VrTheme.Cream);
+            footer = VrDraw.Label(panel, "", PageX, 620f, PageW - 40f, 40f, 22f, VrTheme.Cream);
             rail = VrDraw.Node(panel, "Tabs", 20f, PageY, 200f, 550f);
         }
 
@@ -285,7 +306,9 @@ namespace TaleVr
 
         void BuildKeyboard()
         {
-            keyboard = VrDraw.Panel(root, 40f, Height + 16f, 880f, 430f, VrTheme.Walnut).rectTransform;
+            var board = VrDraw.Panel(root, 40f, Height + 16f, 880f, 430f, VrTheme.Walnut);
+            VrDraw.Skin(board, VrTex.Brick, 880, 430);
+            keyboard = board.rectTransform;
             keyboard.localRotation = Quaternion.Euler(30f, 0f, 0f);
             var box = VrDraw.Panel(keyboard, 20f, 14f, 840f, 56f, VrTheme.Parchment, VrSurface.Parchment);
             preview = VrDraw.Label(box.rectTransform, "", 16f, 0f, 808f, 56f, 30f, VrTheme.Ink);
@@ -338,7 +361,8 @@ namespace TaleVr
                 tab.TabHit.Area.anchoredPosition = new Vector2(0f, -i * step);
                 tab.TabHit.Area.sizeDelta = new Vector2(200f, step - 8f);
                 tab.Caption.rectTransform.sizeDelta = new Vector2(184f, step - 8f);
-                tab.TabHit.Tint(selected ? VrTheme.Gold : VrTheme.GoldDark);
+                VrDraw.Skin((Image)tab.TabHit.Graphic, selected ? VrTex.Gold : VrTex.Metal, 200, (int)(step - 8f));
+                tab.TabHit.Tint(VrDraw.Rest);
                 tab.Caption.color = selected ? VrTheme.Ink : VrTheme.Cream;
             }
         }
@@ -577,7 +601,8 @@ namespace TaleVr
                 listHits[i].Area.gameObject.SetActive(used);
                 if (!used) continue;
                 listLabels[i].text = options[index];
-                listHits[i].Tint(index == listSelected ? VrTheme.Moss : VrTheme.Oak);
+                VrDraw.Skin((Image)listHits[i].Graphic, index == listSelected ? VrTex.Gold : VrTex.Wood, 432, 54);
+                listHits[i].Tint(VrDraw.Rest);
             }
         }
 

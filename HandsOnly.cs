@@ -66,6 +66,12 @@ public static class HandsOnly
     private static int historyIndex;
     private static int lastWarningFrame = -1000;
 
+    /// <summary>Forget momentum and contacts so a teleport is not undone.</summary>
+    public static void Teleported()
+    {
+        ResetMotion();
+    }
+
     public static bool IsOn()
     {
         return active;
@@ -482,6 +488,8 @@ public static class HandsOnly
         bool rightOn = rightHand != null && rightHand.Touching;
         bool touching = leftOn || rightOn;
 
+        // The speed multiplier scales how hard you launch off your hands.
+        float speed = Mathf.Clamp(SpeedModifier.Get(), 0f, 5f);
         Vector3 push = leftPush + rightPush;
         if (leftOn && rightOn) push *= 0.5f;
 
@@ -498,10 +506,10 @@ public static class HandsOnly
                 foreach (Vector3 v in history) average += v;
                 average /= HistorySize;
                 if (average.magnitude > MinThrowSpeed)
-                    velocity = Vector3.ClampMagnitude(average * JumpMultiplier, MaxSpeed);
+                    velocity = Vector3.ClampMagnitude(average * (JumpMultiplier * speed), MaxSpeed * speed);
             }
             velocity += Physics.gravity * (GravityScale * dt);
-            velocity = Vector3.ClampMagnitude(velocity, MaxSpeed * 1.5f);
+            velocity = Vector3.ClampMagnitude(velocity, MaxSpeed * 1.5f * Mathf.Max(1f, speed));
         }
         wasTouching = touching;
 
@@ -627,6 +635,8 @@ public static class HandsOnly
             // Never treat a CharacterController/body capsule as floor or hand
             // contact geometry. This is a query filter, not a collider toggle.
             if (world.TryCast<CharacterController>() != null) return false;
+            // Your backpack, tools and anything stored on them are not ground.
+            if (world.GetComponentInParent<Pickup>() != null) return false;
             // Skip loose and held items so your own tools cannot launch you.
             if (world.attachedRigidbody != null && !world.attachedRigidbody.isKinematic) return false;
             if (world.transform.IsChildOf(current.transform)) return false;

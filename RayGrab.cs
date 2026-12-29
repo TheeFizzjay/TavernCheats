@@ -4,6 +4,7 @@ using System.Globalization;
 using HarmonyLib;
 using Il2Cpp;
 using Il2CppAlta.Inventory;
+using Il2CppAlta.Character;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using MelonLoader;
 using TaleVr;
@@ -129,6 +130,16 @@ namespace TavernCheats
         public static bool IsOn()
         {
             return enabled;
+        }
+
+        // Name grabs ignore the local player's bag and hotbar by default. Items
+        // already in either hand remain eligible, as requested.
+        public static bool ExcludeInventory { get; private set; } = true;
+
+        public static void SetExcludeInventory(bool on)
+        {
+            ExcludeInventory = on;
+            Toast(on ? "Name grabs will ignore your bag and hotbar (not your hands)" : "Name grabs will include your bag and hotbar");
         }
 
         public static bool IsUndockFallbackOn()
@@ -604,8 +615,24 @@ namespace TavernCheats
             };
         }
 
+        // true: the ray shoots out of the palm's face. false: it starts at the
+        // palm but follows the controller's pointing direction.
+        private static readonly bool AimFromPalmFace = true;
+        private const float PalmLift = 0.02f;     // metres out from the bones to the skin
+
+        // The finger "root" bone can be the joint down by the wrist, which puts
+        // the midpoint under the thumb. Step along it until we reach the knuckle.
+        private static Vector3 Knuckle(Transform finger, Vector3 wrist)
+        {
+            Transform joint = finger;
+            for (int i = 0; i < 2 && joint.childCount > 0 && (joint.position - wrist).magnitude < 0.06f; i++)
+                joint = joint.GetChild(0);
+            return joint.position;
+        }
+
         private static Vector3 GetAimDirection(Controller controller, PalmFrame frame)
         {
+            if (AimFromPalmFace && frame.FromBones) return frame.Normal;
             // Keep the tracked controller's intuitive pointing direction, but
             // anchor it at the bone-derived palm. The palm rotation is the
             // fallback when a platform does not provide a controller forward.
@@ -943,7 +970,14 @@ namespace TavernCheats
                 if (normal.sqrMagnitude < 0.000001f) return frame;
                 normal.Normalize();
                 Vector3 tangent = middleVector.normalized;
-                frame.Position = wristPosition + middleVector * 0.5f;
+                // Centre of the palm: most of the way to the middle knuckle, nudged
+                // away from the thumb, then out to the palm's surface.
+                Vector3 knuckle = Knuckle(middle, wristPosition);
+                Vector3 centre = Vector3.Lerp(wristPosition, knuckle, 0.65f);
+                Vector3 awayFromThumb = Vector3.ProjectOnPlane(wristPosition - thumb.position, (knuckle - wristPosition).normalized);
+                awayFromThumb = Vector3.ProjectOnPlane(awayFromThumb, normal);
+                if (awayFromThumb.sqrMagnitude > 0.000001f) centre += awayFromThumb.normalized * 0.008f;
+                frame.Position = centre + normal * PalmLift;
                 frame.Rotation = Quaternion.LookRotation(tangent, normal);
                 frame.Normal = normal;
                 frame.Wrist = wrist;
@@ -1384,6 +1418,7 @@ namespace TavernCheats
             PalmFrame handFrame = hand.Controller != null ? GetPalmFrame(hand.Controller) : null;
             Vector3 handPosition = handFrame != null ? handFrame.Position : hand.transform.position;
             float reachSquared = Reach * Reach;
+            PlayerController player = PlayerController.Current;
             try
             {
                 var loaded = Object.FindObjectsOfType<Pickup>();
@@ -1395,6 +1430,7 @@ namespace TavernCheats
                         {
                             if (pickup == null || pickup.gameObject == null || !pickup.gameObject.activeInHierarchy) continue;
                             if (pickup.Rigidbody == null) continue;
+                            if (ExcludeInventory && IsInventoryPickup(pickup, player)) continue;
                             if (!MatchesName(pickup, query)) continue;
                             float distance = (pickup.transform.position - handPosition).sqrMagnitude;
                             // A positive amount uses the normal interaction reach. A blank
@@ -1412,6 +1448,106 @@ namespace TavernCheats
             }
             matches.Sort((a, b) => a.Distance.CompareTo(b.Distance));
             return matches;
+        }
+
+        private static bool IsInventoryPickup(Pickup pickup, PlayerController player)
+        {
+            if (pickup == null || player == null) return false;
+            try
+            {
+                // Hands are deliberately not inventory for this feature. Check
+                // this before looking at docks: a held item can also have a dock.
+                if (IsHeldInHand(pickup, player)) return false;
+                if (!pickup.IsDocked || pickup.Dock == null) return false;
+
+                // The game exposes separate stores for the back/hip/belt (the
+                // bag/hotbar) and the two hands. Use the dock stores, not the
+                // hand stores, so the distinction remains explicit.
+                PlayerCharacter character = FindPlayerCharacter(player);
+                if (character != null && character.Inventory != null)
+                {
+                    Il2CppAlta.Character.Inventory inventory = character.Inventory;
+                    if (IsInDockStore(pickup, inventory.BackDock) ||
+                        IsInDockStore(pickup, inventory.LeftHipDock) ||
+                        IsInDockStore(pickup, inventory.RightHipDock) ||
+                        IsInDockStore(pickup, inventory.LeftBeltDock) ||
+                        IsInDockStore(pickup, inventory.RightBeltDock)) return true;
+                }
+
+                // Fallback for game versions where the inventory object is not
+                // available yet. Only player-owned, non-hand docks are excluded;
+                // a world shelf or another player's dock is not excluded.
+                PickupDock current = pickup.Dock;
+                for (int i = 0; i < 8 && current != null; i++)
+                {
+                    if (current._PlayerController_k__BackingField == player && !IsHandDock(current)) return true;
+                    Pickup container = current.GetComponentInParent<Pickup>();
+                    if (container == null || container == pickup) break;
+                    current = container.Dock;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static PlayerCharacter FindPlayerCharacter(PlayerController player)
+        {
+            try
+            {
+                if (player.NetworkPlayer != null)
+                {
+                    PlayerCharacter character = player.NetworkPlayer.PlayerCharacter;
+                    if (character != null) return character;
+                }
+                return player.GetComponent<PlayerCharacter>();
+            }
+            catch { return null; }
+        }
+
+        private static bool IsHeldInHand(Pickup pickup, PlayerController player)
+        {
+            Controller[] controllers = { player.LeftController, player.RightController };
+            for (int i = 0; i < controllers.Length; i++)
+            {
+                Controller controller = controllers[i];
+                if (controller == null) continue;
+                try
+                {
+                    Pickup held;
+                    if (controller.TryGetHeldPickup(out held) && held == pickup) return true;
+                    if (pickup.bestGrabInteractor != null && pickup.bestGrabInteractor == controller.Interactor) return true;
+                    if (pickup.transform != null && pickup.transform.IsChildOf(controller.transform)) return true;
+                }
+                catch { }
+            }
+            return false;
+        }
+
+        private static bool IsInDockStore(Pickup pickup, Il2CppAlta.Character.IInventoryStore<PickupDock> store)
+        {
+            try
+            {
+                if (store == null) return false;
+                PickupDock source = store.Source;
+                if (source == null) return false;
+                PickupDock current = pickup.Dock;
+                for (int i = 0; i < 8 && current != null; i++)
+                {
+                    if (current == source) return true;
+                    Pickup container = current.GetComponentInParent<Pickup>();
+                    if (container == null || container == pickup) break;
+                    current = container.Dock;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static bool IsHandDock(PickupDock dock)
+        {
+            if (dock.Settings != null && dock.Settings.IsHandDockingAllowed) return true;
+            string name = (dock.name ?? "").ToLowerInvariant();
+            return name.Contains("hand") || name.Contains("grip") || name.Contains("controller");
         }
 
         private static bool MatchesName(Pickup pickup, string query)
@@ -1529,8 +1665,9 @@ namespace TavernCheats
         {
             try
             {
-                return pickup != null && pickup.gameObject != null && pickup.gameObject.activeInHierarchy &&
-                    pickup.Rigidbody != null;
+                if (pickup == null || pickup.gameObject == null || !pickup.gameObject.activeInHierarchy ||
+                    pickup.Rigidbody == null) return false;
+                return !ExcludeInventory || !IsInventoryPickup(pickup, PlayerController.Current);
             }
             catch { return false; }
         }
