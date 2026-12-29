@@ -35,6 +35,7 @@ namespace TavernCheats
             Fly.MenuResolver = () => menu;
             NoClip.MenuResolver = () => menu;
             HandsOnly.MenuResolver = () => menu;
+            HandsOnly.HeadResolver = FindCamera;
             SpeedModifier.MenuResolver = () => menu;
             RayGrab.MenuResolver = () => menu;
 
@@ -105,7 +106,7 @@ namespace TavernCheats
                 noClipWidget = cheats.Toggle("No Clip", NoClip.IsOn(), v => NoClip.Set(v));
                 noClipWidget.Hint("Disable local controller world collision; saves and restores controller and collider-pair states");
                 handsOnlyWidget = cheats.Toggle("Hands-only (experimental)", HandsOnly.IsOn(), v => HandsOnly.Set(v));
-                handsOnlyWidget.Hint("Experimental client-side hand-contact movement; body collider states unchanged; headset and multiplayer validation required");
+                handsOnlyWidget.Hint("Push off the world with your hands. Turns No Clip on while active");
                 speedWidget = cheats.TextField("Speed multiplier", SpeedModifier.GetText(), v => { });
                 speedWidget.Hint("1 = normal; scales walking, running, minimum speed and movement clamp");
                 speedWidget.Submitted += text => SpeedModifier.Set(text);

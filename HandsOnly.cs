@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Il2Cpp;
 using Il2CppAlta.Character;
 using Il2CppInterop.Runtime.InteropTypes;
@@ -11,39 +10,35 @@ using Object = UnityEngine.Object;
 namespace TavernCheats;
 
 /// <summary>
-/// Experimental hand-contact-driven movement. The registered UpdateInput node
-/// stays in place while its action is temporarily replaced and then restored.
-/// Movement uses the virtual Reposition overload; Quest runtime synchronization
-/// and remote rendering still require headset and multiplayer validation.
-/// No collider, height, head, or scale state is changed by this class.
+/// Gorilla-style hand locomotion. The game's UpdateInput action is paused and
+/// the body capsule is disabled against the world (via No Clip); a smaller
+/// sphere around the upper body handles collision so you sit near the floor.
+/// Quest and multiplayer behaviour still need headset testing.
 /// </summary>
 public static class HandsOnly
 {
-    private const float MaxHandPush = 0.08f;
-    private const float MaxBodyStep = 0.50f;
-    private const float ContactMemorySeconds = 0.18f;
+    // Tuning (metres, seconds). Change these to adjust the feel.
+    private const float BodyRadius = 0.25f;   // sphere that keeps you out of the world
+    private const float BodyDrop = 0.30f;     // sphere centre below your head; head rests at BodyDrop + BodyRadius
+    private const float HandRadius = 0.07f;
+    private const float ArmLength = 1.1f;     // lower = less reach
+    private const float GravityScale = 1.0f;
+    private const float JumpMultiplier = 1.25f; // higher = longer throws
+    private const float MinThrowSpeed = 0.4f;
+    private const float MaxSpeed = 8f;
+    private const float GroundFriction = 8f;
+    private const int HistorySize = 8;
 
     public static Action StateChanged;
     public static Func<VrMenu> MenuResolver;
+    public static Func<Camera> HeadResolver;
 
     private sealed class HandState
     {
         public Controller Controller;
-        public int ControllerId;
-        public HandCollisionsController Collisions;
-        public readonly List<Collider> FallbackColliders = new List<Collider>();
-        public Transform Pose;
-        public Vector3 PreviousLocal;
-        public bool HasPrevious;
-        public bool Sampled;
-        public bool CurrentContact;
-        public bool Contact;
-        public Vector3 Normal = Vector3.up;
-        public float LastContactTime = -1000f;
-        public float Penetration;
-        public float BestDistance;
-        public Vector3 BestNormal;
-        public int LastContactLogFrame = -1000;
+        public Vector3 Anchor;   // where the virtual hand is in the world
+        public bool Ready;
+        public bool Touching;
     }
 
     private static bool active;
@@ -61,15 +56,15 @@ public static class HandsOnly
     private static Il2CppSystem.Action noOpAction;
     private static HandState leftHand;
     private static HandState rightHand;
-    private static float verticalVelocity;
+    private static Camera head;
+    private static Vector3 velocity;
+    private static Vector3 lastBody;
+    private static bool hasBody;
+    private static bool wasTouching;
+    private static bool ownsNoClip;
+    private static readonly Vector3[] history = new Vector3[HistorySize];
+    private static int historyIndex;
     private static int lastWarningFrame = -1000;
-    private static int lastDiagnosticFrame = -1000;
-    private static bool floorFound;
-    private static Vector3 floorPoint;
-    private static Vector3 floorProbeOrigin;
-    private static float floorProbeDistance;
-    private static int floorProbeMask;
-    private static string floorColliderName = "none";
 
     public static bool IsOn()
     {
@@ -135,10 +130,16 @@ public static class HandsOnly
                 return;
             }
 
+            // Turn the game's body capsule off against the world, the same way
+            // No Clip does. Our own sphere handles collision from here.
+            ownsNoClip = !NoClip.IsOn();
+            if (ownsNoClip) NoClip.Set(true);
+            if (!NoClip.IsOn()) throw new InvalidOperationException("could not disable body collider");
+
             player = current;
             playerId = ((Object)current).GetInstanceID();
             locomotion = local;
-            verticalVelocity = 0f;
+            ResetMotion();
             leftHand = MakeHandState(current.LeftController);
             rightHand = MakeHandState(current.RightController);
             active = true;
@@ -149,6 +150,7 @@ public static class HandsOnly
         catch (Exception ex)
         {
             active = false;
+            ReleaseNoClip();
             if (!RestoreStock()) restorePending = true;
             else ClearSession();
             MelonLogger.Warning("hands-only toggle failed: " + ex.Message);
@@ -198,31 +200,13 @@ public static class HandsOnly
                 return;
             }
 
-            Vector3 movement = Vector3.zero;
-            movement += UpdateHand(leftHand, current);
-            movement += UpdateHand(rightHand, current);
-            float gravityStep = UpdateGravity(current, locomotion);
-            movement.y += gravityStep;
-
-            if (movement.sqrMagnitude > 0.00000001f)
+            if (!NoClip.IsOn())
             {
-                if (movement.magnitude > MaxBodyStep) movement = movement.normalized * MaxBodyStep;
-                MoveBody(current, movement);
+                Stop("Hands-only OFF: No Clip was turned off");
+                return;
             }
 
-            if (Time.frameCount - lastDiagnosticFrame >= 60)
-            {
-                lastDiagnosticFrame = Time.frameCount;
-                MelonLogger.Msg("Hands-only: feet=" + current.PlayerFeetPosition +
-                    " vy=" + verticalVelocity.ToString("0.00") +
-                    " leftContact=" + (leftHand != null && leftHand.Contact) +
-                    " rightContact=" + (rightHand != null && rightHand.Contact) +
-                    " stockSuspended=" + stockSuspended +
-                    " body=" + BodyDiagnostic(locomotion) +
-                    " floor=" + (floorFound ? floorPoint + " [" + floorColliderName + "]" : "not found") +
-                    " probeOrigin=" + floorProbeOrigin + " probeDistance=" + floorProbeDistance.ToString("0.00") +
-                    " probeMask=" + floorProbeMask);
-            }
+            Step(current);
         }
         catch (Exception ex)
         {
@@ -238,6 +222,7 @@ public static class HandsOnly
     private static void Stop(string message)
     {
         active = false;
+        ReleaseNoClip();
         if (!RestoreStock())
         {
             restorePending = true;
@@ -280,6 +265,7 @@ public static class HandsOnly
         if (!RestoreStock())
         {
             active = false;
+            ReleaseNoClip();
             restorePending = true;
             Toast("Hands-only: restore retry pending");
             StateChanged?.Invoke();
@@ -291,6 +277,7 @@ public static class HandsOnly
         if (local == null || !SuspendStock(local))
         {
             active = false;
+            ReleaseNoClip();
             Toast("Hands-only could not attach to the new local player");
             StateChanged?.Invoke();
             return;
@@ -298,7 +285,7 @@ public static class HandsOnly
         player = current;
         playerId = ((Object)current).GetInstanceID();
         locomotion = local;
-        verticalVelocity = 0f;
+        ResetMotion();
         leftHand = MakeHandState(current.LeftController);
         rightHand = MakeHandState(current.RightController);
         MelonLogger.Msg("Hands-only: attached to the new local player");
@@ -444,187 +431,192 @@ public static class HandsOnly
         locomotion = null;
         leftHand = null;
         rightHand = null;
-        verticalVelocity = 0f;
+        head = null;
+        ResetMotion();
         restorePending = false;
     }
 
     private static HandState MakeHandState(Controller controller)
     {
-        if (controller == null) return null;
-        var state = new HandState
-        {
-            Controller = controller,
-            ControllerId = ((Object)controller).GetInstanceID(),
-            Pose = controller.GripPoint != null ? controller.GripPoint : controller.transform
-        };
-        RefreshHandState(state);
-        return state;
+        return controller == null ? null : new HandState { Controller = controller };
     }
 
-    private static void RefreshHandState(HandState state)
+    private static void ResetMotion()
     {
-        if (state == null || state.Controller == null) return;
-        if (state.Collisions == null && Time.frameCount % 30 == 0)
-        {
-            try
-            {
-                state.Collisions = state.Controller.GetComponentInChildren<HandCollisionsController>(true);
-                if (state.Collisions == null && state.Controller.Hand != null && state.Controller.Hand.MasterHand != null)
-                {
-                    state.Collisions = state.Controller.Hand.MasterHand.GetComponentInChildren<HandCollisionsController>(true);
-                }
-                if (state.Collisions == null && state.FallbackColliders.Count == 0)
-                {
-                    foreach (Collider collider in state.Controller.GetComponentsInChildren<Collider>(true))
-                    {
-                        if (collider != null) state.FallbackColliders.Add(collider);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                if (Time.frameCount - lastWarningFrame >= 120)
-                {
-                    lastWarningFrame = Time.frameCount;
-                    MelonLogger.Warning("Hands-only hand lookup failed: " + ex.Message);
-                }
-            }
-        }
-        if (state.Controller.GripPoint != null) state.Pose = state.Controller.GripPoint;
-        if (state.Pose == null) state.Pose = state.Controller.transform;
+        velocity = Vector3.zero;
+        hasBody = false;
+        wasTouching = false;
+        historyIndex = 0;
+        Array.Clear(history, 0, history.Length);
     }
 
-    private static Vector3 UpdateHand(HandState state, PlayerController current)
+    private static void ReleaseNoClip()
     {
-        if (state == null || state.Controller == null || state.Pose == null) return Vector3.zero;
-        if (((Object)state.Controller).GetInstanceID() != state.ControllerId)
-        {
-            return Vector3.zero;
-        }
-        RefreshHandState(state);
-
-        Vector3 local = current.transform.InverseTransformPoint(state.Pose.position);
-        Vector3 localDelta = state.HasPrevious ? local - state.PreviousLocal : Vector3.zero;
-        state.PreviousLocal = local;
-        state.HasPrevious = true;
-        state.CurrentContact = false;
-        state.Penetration = 0f;
-
-        // Contact queries are more expensive than reading a tracked pose. Sample
-        // at about 20 Hz and retain the last normal briefly between samples.
-        if (!state.Sampled || Time.frameCount % 3 == 0)
-        {
-            state.Sampled = true;
-            SampleHand(state, current);
-        }
-
-        bool usableContact = state.Contact &&
-            (state.CurrentContact || Time.time - state.LastContactTime <= ContactMemorySeconds);
-        if (!usableContact)
-        {
-            state.Contact = false;
-            return Vector3.zero;
-        }
-
-        Vector3 worldDelta = current.transform.TransformDirection(localDelta);
-        Vector3 push = Vector3.zero;
-        // A hand moving into the contacted surface relative to the body pushes
-        // the body in the opposite direction. Pulling away never pulls the body.
-        if (Vector3.Dot(worldDelta, state.Normal) < -0.00001f) push -= worldDelta;
-        if (state.CurrentContact && state.Penetration > 0f)
-        {
-            push += state.Normal * Mathf.Min(state.Penetration, 0.04f);
-        }
-        if (push.magnitude > MaxHandPush) push = push.normalized * MaxHandPush;
-
-        if (state.CurrentContact && Time.frameCount - state.LastContactLogFrame >= 90)
-        {
-            state.LastContactLogFrame = Time.frameCount;
-            MelonLogger.Msg("Hands-only contact: normal=" + state.Normal +
-                " penetration=" + state.Penetration.ToString("0.000"));
-        }
-        return push;
+        if (ownsNoClip && NoClip.IsOn()) NoClip.Set(false);
+        ownsNoClip = false;
     }
 
-    private static void SampleHand(HandState state, PlayerController current)
+    // Gorilla-style movement: a hand that touches the world stays planted, and
+    // the body moves opposite to your arm. Letting go keeps the momentum.
+    private static void Step(PlayerController current)
     {
-        state.BestDistance = float.MaxValue;
-        state.BestNormal = state.Normal;
-        if (state.Collisions != null)
+        if (head == null || !head.gameObject.activeInHierarchy) head = HeadResolver?.Invoke();
+        if (head == null) return;
+        float dt = Mathf.Clamp(Time.deltaTime, 0.001f, 0.05f);
+
+        Vector3 headPos = head.transform.position;
+        Vector3 tracked = headPos + Vector3.down * BodyDrop;
+        // lastBody is our authoritative position. Reset after a teleport.
+        if (!hasBody || (tracked - lastBody).sqrMagnitude > 9f)
         {
-            SampleCollider(state, state.Collisions.thumbCollider, current);
-            SampleCollider(state, state.Collisions.indexFingerCollider, current);
-            SampleCollider(state, state.Collisions.middleFingerCollider, current);
-            SampleCollider(state, state.Collisions.ringFingerCollider, current);
-            SampleCollider(state, state.Collisions.littleFingerCollider, current);
+            ResetMotion();
+            lastBody = tracked;
+            hasBody = true;
+            if (leftHand != null) leftHand.Ready = false;
+            if (rightHand != null) rightHand.Ready = false;
+        }
+
+        Vector3 leftPush = HandPush(leftHand, current, headPos, dt);
+        Vector3 rightPush = HandPush(rightHand, current, headPos, dt);
+        bool leftOn = leftHand != null && leftHand.Touching;
+        bool rightOn = rightHand != null && rightHand.Touching;
+        bool touching = leftOn || rightOn;
+
+        Vector3 push = leftPush + rightPush;
+        if (leftOn && rightOn) push *= 0.5f;
+
+        if (touching)
+        {
+            velocity = Vector3.zero;
         }
         else
         {
-            foreach (Collider collider in state.FallbackColliders) SampleCollider(state, collider, current);
+            if (wasTouching)
+            {
+                // Just let go: launch with the recent average body speed.
+                Vector3 average = Vector3.zero;
+                foreach (Vector3 v in history) average += v;
+                average /= HistorySize;
+                if (average.magnitude > MinThrowSpeed)
+                    velocity = Vector3.ClampMagnitude(average * JumpMultiplier, MaxSpeed);
+            }
+            velocity += Physics.gravity * (GravityScale * dt);
+            velocity = Vector3.ClampMagnitude(velocity, MaxSpeed * 1.5f);
         }
+        wasTouching = touching;
 
-        if (state.BestDistance < float.MaxValue)
-        {
-            state.Contact = true;
-            state.CurrentContact = true;
-            state.Normal = state.BestNormal;
-            state.LastContactTime = Time.time;
-        }
-        else if (Time.time - state.LastContactTime > ContactMemorySeconds)
-        {
-            state.Contact = false;
-        }
+        // Sweep from the last safe position so you cannot lean or fly through walls.
+        Vector3 wanted = tracked + push + velocity * dt;
+        Vector3 resolved = Slide(current, lastBody, wanted - lastBody);
+        Vector3 correction = resolved - tracked;
+
+        history[historyIndex] = (resolved - lastBody) / dt;
+        historyIndex = (historyIndex + 1) % HistorySize;
+        lastBody = resolved;
+
+        if (correction.sqrMagnitude > 0.00000001f) MoveBody(current, correction);
+
+        PlaceHand(leftHand, current, headPos + correction);
+        PlaceHand(rightHand, current, headPos + correction);
     }
 
-    private static void SampleCollider(HandState state, Collider handCollider, PlayerController current)
+    private static Vector3 HandTarget(HandState hand, Vector3 headPos)
     {
-        if (handCollider == null || !handCollider.enabled || handCollider.isTrigger ||
-            !handCollider.gameObject.activeInHierarchy) return;
-        try
-        {
-            Bounds bounds = handCollider.bounds;
-            Vector3 center = bounds.center;
-            float radius = Mathf.Clamp(bounds.extents.magnitude * 0.60f, 0.008f, 0.055f);
-            var overlaps = Physics.OverlapSphere(center, radius + 0.025f, ~0, QueryTriggerInteraction.Ignore);
-            if (overlaps == null) return;
-            foreach (Collider world in overlaps)
-            {
-                if (!IsWorldContact(world, current)) continue;
-                Vector3 closest = world.ClosestPoint(center);
-                Vector3 away = center - closest;
-                float distance = away.magnitude;
-                if (distance > radius + 0.018f) continue;
+        Vector3 position = ((Component)hand.Controller).transform.position;
+        return headPos + Vector3.ClampMagnitude(position - headPos, ArmLength);
+    }
 
-                Vector3 normal;
-                if (distance > 0.00001f)
-                {
-                    normal = away / distance;
-                }
-                else
-                {
-                    // ClosestPoint returns the input point for an overlapping
-                    // center. Use the collider center to recover an outward normal.
-                    away = center - world.bounds.center;
-                    if (away.sqrMagnitude < 0.00000001f) away = center - current.transform.position;
-                    normal = away.sqrMagnitude < 0.00000001f ? state.Normal : away.normalized;
-                }
-                float penetration = Mathf.Max(0f, radius - distance);
-                if (distance < state.BestDistance)
-                {
-                    state.BestDistance = distance;
-                    state.BestNormal = normal;
-                    state.Penetration = penetration;
-                }
-            }
-        }
-        catch (Exception ex)
+    // How far the body has to move so this planted hand stays where it is.
+    private static Vector3 HandPush(HandState hand, PlayerController current, Vector3 headPos, float dt)
+    {
+        if (hand == null || hand.Controller == null) return Vector3.zero;
+        Vector3 target = HandTarget(hand, headPos);
+        if (!hand.Ready || (target - hand.Anchor).sqrMagnitude > 2.25f)
         {
-            if (Time.frameCount - lastWarningFrame >= 120)
-            {
-                lastWarningFrame = Time.frameCount;
-                MelonLogger.Warning("Hands-only contact query failed: " + ex.Message);
-            }
+            hand.Anchor = target;
+            hand.Ready = true;
+            hand.Touching = false;
+            return Vector3.zero;
         }
+
+        Vector3 delta = target - hand.Anchor;
+        // A planted hand presses down slightly so it does not flicker off the floor.
+        if (hand.Touching) delta += Vector3.down * 0.01f;
+
+        float distance = delta.magnitude;
+        RaycastHit hit;
+        if (distance < 0.0001f || !TrySweep(current, hand.Anchor, HandRadius, delta / distance, distance, out hit))
+        {
+            hand.Touching = false;
+            return Vector3.zero;
+        }
+
+        Vector3 contact = hand.Touching
+            ? hand.Anchor
+            : hand.Anchor + delta / distance * Mathf.Max(0f, hit.distance - 0.002f);
+        hand.Anchor = contact;
+        hand.Touching = true;
+
+        // Pulled far past the surface: let go instead of dragging the body.
+        if ((contact - target).magnitude > 0.8f)
+        {
+            hand.Touching = false;
+            return Vector3.zero;
+        }
+        return contact - target;
+    }
+
+    private static void PlaceHand(HandState hand, PlayerController current, Vector3 headPos)
+    {
+        if (hand == null || hand.Controller == null || hand.Touching) return;
+        // The controller has already moved with the rig, so read it again.
+        Vector3 target = HandTarget(hand, headPos);
+        Vector3 delta = target - headPos;
+        float distance = delta.magnitude;
+        RaycastHit hit;
+        hand.Anchor = distance > 0.0001f && TrySweep(current, headPos, HandRadius, delta / distance, distance, out hit)
+            ? headPos + delta / distance * Mathf.Max(0f, hit.distance - 0.002f)
+            : target;
+    }
+
+    private static Vector3 Slide(PlayerController current, Vector3 from, Vector3 move)
+    {
+        Vector3 position = from;
+        for (int i = 0; i < 3; i++)
+        {
+            float distance = move.magnitude;
+            if (distance < 0.00001f) break;
+            Vector3 direction = move / distance;
+            RaycastHit hit;
+            if (!TrySweep(current, position, BodyRadius, direction, distance + 0.01f, out hit))
+                return position + move;
+
+            float travel = Mathf.Max(0f, hit.distance - 0.01f);
+            position += direction * travel;
+            move = Vector3.ProjectOnPlane(direction * (distance - travel), hit.normal);
+
+            if (Vector3.Dot(velocity, hit.normal) < 0f) velocity = Vector3.ProjectOnPlane(velocity, hit.normal);
+            if (hit.normal.y > 0.7f)
+                velocity *= Mathf.Clamp01(1f - GroundFriction * Mathf.Clamp(Time.deltaTime, 0.001f, 0.05f));
+        }
+        return position;
+    }
+
+    private static bool TrySweep(PlayerController current, Vector3 origin, float radius, Vector3 direction,
+        float distance, out RaycastHit best)
+    {
+        best = default(RaycastHit);
+        var hits = Physics.SphereCastAll(origin, radius, direction, distance, ~0, QueryTriggerInteraction.Ignore);
+        if (hits == null) return false;
+        float nearest = float.MaxValue;
+        foreach (RaycastHit hit in hits)
+        {
+            // Distance 0 means we started inside it; it has no usable normal.
+            if (hit.distance <= 0f || hit.distance >= nearest || !IsWorldContact(hit.collider, current)) continue;
+            nearest = hit.distance;
+            best = hit;
+        }
+        return nearest < float.MaxValue;
     }
 
     private static bool IsWorldContact(Collider world, PlayerController current)
@@ -634,7 +626,9 @@ public static class HandsOnly
         {
             // Never treat a CharacterController/body capsule as floor or hand
             // contact geometry. This is a query filter, not a collider toggle.
-            if (world is CharacterController) return false;
+            if (world.TryCast<CharacterController>() != null) return false;
+            // Skip loose and held items so your own tools cannot launch you.
+            if (world.attachedRigidbody != null && !world.attachedRigidbody.isKinematic) return false;
             if (world.transform.IsChildOf(current.transform)) return false;
             // World geometry, not another player's body, is the contact surface.
             if (world.GetComponentInParent<PlayerController>() != null) return false;
@@ -644,88 +638,6 @@ public static class HandsOnly
         {
             return false;
         }
-    }
-
-    private static string BodyDiagnostic(SmoothLocomotion local)
-    {
-        try
-        {
-            CharacterController body = local != null ? local.CharacterController : null;
-            if (body == null) return "missing";
-            return "enabled=" + ((Collider)body).enabled +
-                ", detectCollisions=" + body.detectCollisions +
-                ", active=" + body.gameObject.activeInHierarchy;
-        }
-        catch (Exception ex)
-        {
-            return "query-error:" + ex.Message;
-        }
-    }
-
-    private static float UpdateGravity(PlayerController current, SmoothLocomotion local)
-    {
-        float dt = Mathf.Clamp(Time.deltaTime, 0.001f, 0.05f);
-        float gravity = Physics.gravity.y;
-        if (local.settings != null) gravity *= local.settings.GravityMultiplier;
-        verticalVelocity = Mathf.Max(-12f, verticalVelocity + gravity * dt);
-        float fall = verticalVelocity * dt;
-
-        Vector3 feet = current.PlayerFeetPosition;
-        float skin = 0.01f;
-        CharacterController controller = local.CharacterController;
-        if (controller != null) skin = Mathf.Clamp(controller.skinWidth, 0.001f, 0.05f);
-        float probeDistance = Mathf.Max(0.60f, -fall + 0.40f);
-        RaycastHit floorHit;
-        if (TryFindFloor(current, local, feet + Vector3.up * 0.20f, probeDistance + 0.20f, out floorHit))
-        {
-            float floorY = floorHit.point.y + skin + 0.005f;
-            float difference = feet.y - floorY;
-            if (difference <= 0.10f && verticalVelocity <= 0f)
-            {
-                verticalVelocity = 0f;
-                return Mathf.Clamp(floorY - feet.y, -0.30f, 0.30f);
-            }
-            if (fall < 0f && feet.y + fall <= floorY)
-            {
-                verticalVelocity = 0f;
-                return floorY - feet.y;
-            }
-        }
-        return fall;
-    }
-
-    private static bool TryFindFloor(PlayerController current, SmoothLocomotion local, Vector3 origin,
-        float maxDistance, out RaycastHit bestHit)
-    {
-        bestHit = default(RaycastHit);
-        floorFound = false;
-        floorColliderName = "none";
-        floorProbeOrigin = origin;
-        floorProbeDistance = maxDistance;
-        int mask = local.settings != null ? (int)local.settings.StandableMask : ~0;
-        if (mask == 0) mask = ~0;
-        floorProbeMask = mask;
-        var hits = Physics.RaycastAll(origin, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore);
-        if (hits == null) return false;
-        float bestDistance = float.MaxValue;
-        bool found = false;
-        foreach (RaycastHit hit in hits)
-        {
-            if (!IsWorldContact(hit.collider, current) || hit.normal.y < 0.35f) continue;
-            if (hit.distance < bestDistance)
-            {
-                bestDistance = hit.distance;
-                bestHit = hit;
-                found = true;
-            }
-        }
-        if (found)
-        {
-            floorFound = true;
-            floorPoint = bestHit.point;
-            floorColliderName = bestHit.collider != null ? bestHit.collider.name : "unknown";
-        }
-        return found;
     }
 
     private static void MoveBody(PlayerController current, Vector3 movement)

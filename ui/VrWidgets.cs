@@ -156,7 +156,7 @@ namespace TaleVr
         protected override void Build(float width)
         {
             VrDraw.Label(Root, Label, 6f, 0f, width, 40f, 34f, VrTheme.Ink);
-            VrDraw.Panel(Root, 0f, 42f, width, 4f, VrTheme.Walnut);
+            VrDraw.Panel(Root, 0f, 42f, width, 2f, VrTheme.Iron);
         }
     }
 

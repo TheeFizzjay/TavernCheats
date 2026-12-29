@@ -7,18 +7,18 @@ namespace TaleVr
 {
     public static class VrTheme
     {
-        public static Color Walnut = Hex(0x3B2416);
-        public static Color Oak = Hex(0x74492A);
-        public static Color Bark = Hex(0x23150C);
-        public static Color Parchment = Hex(0xDCC79C);
-        public static Color Ink = Hex(0x33200F);
-        public static Color Cream = Hex(0xF4E6C2);
-        public static Color Brass = Hex(0xD9A441);
-        public static Color Gold = Hex(0xE0B43C);
-        public static Color GoldDark = Hex(0x9A7618);
-        public static Color Moss = Hex(0x5F7D36);
-        public static Color Ember = Hex(0x9C3D23);
-        public static Color Iron = Hex(0x6A6662);
+        public static Color Walnut = Hex(0x12161C);
+        public static Color Oak = Hex(0x252D37);
+        public static Color Bark = Hex(0x0C0F13);
+        public static Color Parchment = Hex(0x1A2028);
+        public static Color Ink = Hex(0xE6EAF0);
+        public static Color Cream = Hex(0xF2F4F7);
+        public static Color Brass = Hex(0x6EA8FE);
+        public static Color Gold = Hex(0x2F6FDB);
+        public static Color GoldDark = Hex(0x1C232C);
+        public static Color Moss = Hex(0x2F6FDB);
+        public static Color Ember = Hex(0xB4434A);
+        public static Color Iron = Hex(0x3A4452);
         public static TMP_FontAsset Font;
 
         public static Color Hex(int rgb)
@@ -96,7 +96,7 @@ namespace TaleVr
             int tw = Mathf.Max(8, w / 2);
             int th = Mathf.Max(8, h / 2);
             var pixels = new Color32[tw * th];
-            float radius = surface == VrSurface.Disc ? Mathf.Min(tw, th) * 0.5f : Mathf.Min(8f, Mathf.Min(tw, th) * 0.25f);
+            float radius = surface == VrSurface.Disc ? Mathf.Min(tw, th) * 0.5f : Mathf.Min(6f, Mathf.Min(tw, th) * 0.25f);
 
             for (int y = 0; y < th; y++)
             {
@@ -108,26 +108,7 @@ namespace TaleVr
                     float dy = Mathf.Max(radius - py, py - (th - radius), 0f);
                     float corner = Mathf.Sqrt(dx * dx + dy * dy);
                     float alpha = Mathf.Clamp01(radius - corner + 0.5f);
-                    float edge = corner > 0f ? radius - corner : Mathf.Min(px, py, tw - px, th - py);
-                    float shade = 1f;
-
-                    if (surface == VrSurface.Wood)
-                    {
-                        float warp = Mathf.PerlinNoise(x * 0.018f + 3.1f, y * 0.06f + 7.7f);
-                        float grain = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(y * 0.7f + warp * 14f), 4f);
-                        shade = 0.84f + warp * 0.2f - grain * 0.16f;
-                        float top = th - py;
-                        if (top < 5f) shade *= 1.2f - top * 0.04f;
-                        else if (py < 5f) shade *= 0.5f + py * 0.1f;
-                        else if (edge < 3f) shade *= 0.8f;
-                    }
-                    else if (surface == VrSurface.Parchment)
-                    {
-                        float blotch = Mathf.PerlinNoise(x * 0.025f, y * 0.025f);
-                        float fibre = Mathf.PerlinNoise(x * 0.35f, y * 0.35f);
-                        shade = 0.84f + blotch * 0.15f + fibre * 0.07f;
-                        shade *= Mathf.Lerp(0.68f, 1f, Mathf.Clamp01(edge / 22f));
-                    }
+                    float shade = 1f; // flat fill, no grain or vignette
 
                     byte value = (byte)(Mathf.Clamp01(shade) * 255f);
                     pixels[y * tw + x] = new Color32(value, value, value, (byte)(alpha * 255f));

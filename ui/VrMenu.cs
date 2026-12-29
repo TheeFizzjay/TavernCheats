@@ -219,8 +219,6 @@ namespace TaleVr
         {
             panel = VrDraw.Panel(root, 0f, 0f, Width, Height, VrTheme.Walnut).rectTransform;
             VrDraw.Label(panel, title, 40f, 16f, 344f, 72f, 42f, VrTheme.Cream);
-            foreach (var corner in new[] { new Vector2(10f, 10f), new Vector2(Width - 26f, 10f), new Vector2(10f, Height - 26f), new Vector2(Width - 26f, Height - 26f) })
-                VrDraw.Panel(panel, corner.x, corner.y, 16f, 16f, VrTheme.Iron, VrSurface.Disc);
 
             var search = VrDraw.Panel(panel, 396f, 24f, 380f, 56f, VrTheme.Parchment, VrSurface.Parchment);
             searchText = VrDraw.Label(search.rectTransform, "Search", 18f, 0f, 344f, 56f, 28f, VrTheme.Ink);
