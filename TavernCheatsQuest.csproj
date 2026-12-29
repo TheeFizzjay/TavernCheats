@@ -1,0 +1,585 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>TavernCheatsQuest</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="/home/user/TavernCheatsQuest/Mod.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/Fly.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/NoClip.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/HandsOnly.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/TeleportLocations.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/Mining.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/CaveTeleport.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/SpeedModifier.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/RayGrab.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/RayAimLine.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/ItemHighlighter.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/ui/VrMenu.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/ui/VrPointer.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/ui/VrTheme.cs" />
+    <Compile Include="/home/user/TavernCheatsQuest/ui/VrWidgets.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="TabletUILib">
+      <HintPath>/home/user/TabletUILibQuest/bin/TabletUILib.dll</HintPath>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/0Harmony.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Analytics.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Analytics.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Api.Client">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Api.Client.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Api.DataTransferModels">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Api.DataTransferModels.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.ArrayPools.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.ArrayPools.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Attributes">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Attributes.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Authentication">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Authentication.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Build">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Build.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.CommandLine">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.CommandLine.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Core.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Core.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Coroutines">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Coroutines.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.EventBus.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.EventBus.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Global.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Global.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.IO">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.IO.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.LifecycleManagement.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.LifecycleManagement.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.LifetimeScopes">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.LifetimeScopes.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.MenuItem">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.MenuItem.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.NetworkTransport.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.NetworkTransport.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Platform.Oculus">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Platform.Oculus.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Platform">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Platform.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.PlatformInformation.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.PlatformInformation.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Profiling.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Profiling.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.SearchableTools">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.SearchableTools.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Serialization.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Serialization.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Singletons">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Singletons.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Timing.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Timing.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.Values">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.Values.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAlta.XRManagement">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAlta.XRManagement.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppAssistantCoreSDKRuntime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppAssistantCoreSDKRuntime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppCrossGameplayApi">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppCrossGameplayApi.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppFacebook.Wit.Dictation">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppFacebook.Wit.Dictation.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppFleck">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppFleck.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppIdentityModel">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppIdentityModel.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppInterop.Common">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppInterop.Common.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppInterop.Generator">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppInterop.Generator.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppInterop.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppInterop.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMediatR">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMediatR.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMeta.VoiceSDK.Mic.Common">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMeta.VoiceSDK.Mic.Common.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMeta.VoiceSDK.Mic.Other">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMeta.VoiceSDK.Mic.Other.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMeta.WitAi.Conduit">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMeta.WitAi.Conduit.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMeta.WitAi.Lib">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMeta.WitAi.Lib.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMeta.WitAi.TTS.Samples">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMeta.WitAi.TTS.Samples.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMeta.WitAi.TTS">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMeta.WitAi.TTS.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMeta.WitAi">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMeta.WitAi.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMicrosoft.CSharp">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMicrosoft.CSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMicrosoft.IdentityModel.JsonWebTokens">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMicrosoft.IdentityModel.JsonWebTokens.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMicrosoft.IdentityModel.Logging">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMicrosoft.IdentityModel.Logging.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMicrosoft.IdentityModel.Tokens">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMicrosoft.IdentityModel.Tokens.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMimeTypes">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMimeTypes.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppMono.Security">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppMono.Security.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppNLog">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppNLog.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppNewtonsoft.Json">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppNewtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppOculus.AudioManager">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppOculus.AudioManager.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppOculus.Interaction.OVR">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppOculus.Interaction.OVR.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppOculus.Interaction">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppOculus.Interaction.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppOculus.LipSync">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppOculus.LipSync.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppOculus.Platform">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppOculus.Platform.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppOculus.Spatializer">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppOculus.Spatializer.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppOculus.VR">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppOculus.VR.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppPathfinding.ClipperLib">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppPathfinding.ClipperLib.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppPathfinding.Ionic.Zip.Reduced">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppPathfinding.Ionic.Zip.Reduced.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppPathfinding.Poly2Tri">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppPathfinding.Poly2Tri.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppRandomColorGenerator.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppRandomColorGenerator.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppRoot.Township">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppRoot.Township.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSuperSocket.ClientEngine">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSuperSocket.ClientEngine.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Buffers">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Buffers.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Configuration">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Configuration.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Core">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Data">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Data.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.IO.Compression">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.IO.Compression.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.IdentityModel.Tokens.Jwt">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.IdentityModel.Tokens.Jwt.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Memory">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Memory.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Net.Http">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Net.Http.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Numerics.Vectors">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Numerics.Vectors.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Numerics">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Numerics.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Runtime.CompilerServices.Unsafe">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Runtime.CompilerServices.Unsafe.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Runtime.Serialization">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Runtime.Serialization.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Text.Encodings.Web">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Text.Encodings.Web.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Text.Json">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Text.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Xml.Linq">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Xml.Linq.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Xml">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.Xml.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppSystem.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppTownship.Core.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppTownship.Core.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppTownship.PostProcessing">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppTownship.PostProcessing.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppVContainer">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppVContainer.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppVivoxUnity">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppVivoxUnity.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppVoiceSDK.Dictation.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppVoiceSDK.Dictation.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppVoiceSDK.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppVoiceSDK.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppWebSocket4Net">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2CppWebSocket4Net.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2Cppkcp2k">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2Cppkcp2k.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2Cppmcs">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2Cppmcs.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2Cppmscorlib">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2Cppmscorlib.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2Cppwebsocket-sharp">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2Cppwebsocket-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2Cppwhere-allocations">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Il2Cppwhere-allocations.dll</HintPath>
+    </Reference>
+    <Reference Include="MelonLoader">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/MelonLoader.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Addressables">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.Addressables.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.InputSystem">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.InputSystem.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Mathematics">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.Mathematics.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Postprocessing.Runtime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.Postprocessing.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.ProBuilder.KdTree">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.ProBuilder.KdTree.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.ProBuilder.Poly2Tri">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.ProBuilder.Poly2Tri.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.ProBuilder">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.ProBuilder.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.ResourceManager">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.ResourceManager.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.TextMeshPro.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Timeline">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.Timeline.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.CoreUtils">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.CoreUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.Interaction.Toolkit">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.Interaction.Toolkit.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.Management">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.Management.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.Oculus">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.Oculus.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.OpenXR.Features.ConformanceAutomation">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.OpenXR.Features.ConformanceAutomation.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.OpenXR.Features.MetaQuestSupport">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.OpenXR.Features.MetaQuestSupport.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.OpenXR.Features.MockRuntime">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.OpenXR.Features.MockRuntime.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.OpenXR.Features.OculusQuestSupport">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.OpenXR.Features.OculusQuestSupport.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.OpenXR.Features.RuntimeDebugger">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.OpenXR.Features.RuntimeDebugger.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.OpenXR">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.OpenXR.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.PICO">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/Unity.XR.PICO.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AIModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.AIModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ARModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.ARModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AccessibilityModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.AccessibilityModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AndroidJNIModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.AndroidJNIModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.AnimationModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.AssetBundleModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.AudioModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ClothModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.ClothModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ClusterInputModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.ClusterInputModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ClusterRendererModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.ClusterRendererModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CrashReportingModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.CrashReportingModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.DSPGraphModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.DSPGraphModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.DirectorModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.DirectorModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.GIModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.GIModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.GameCenterModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.GameCenterModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.GridModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.GridModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.HotReloadModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.HotReloadModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.IMGUIModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.ImageConversionModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.InputLegacyModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.InputModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.InputModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.JSONSerializeModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.JSONSerializeModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.LocalizationModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.LocalizationModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.ParticleSystemModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.PerformanceReportingModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.PerformanceReportingModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.Physics2DModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.Physics2DModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.PhysicsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ProfilerModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.ProfilerModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.RuntimeInitializeOnLoadManagerInitializerModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.RuntimeInitializeOnLoadManagerInitializerModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ScreenCaptureModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.ScreenCaptureModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.SharedInternalsModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.SharedInternalsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.SpatialTracking">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.SpatialTracking.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.SpriteMaskModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.SpriteMaskModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.SpriteShapeModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.SpriteShapeModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.StreamingModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.StreamingModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.SubstanceModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.SubstanceModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.SubsystemsModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.SubsystemsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.TLSModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.TLSModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.TerrainModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.TerrainModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.TerrainPhysicsModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.TerrainPhysicsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.TextCoreModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.TextCoreModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.TextRenderingModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.TilemapModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.TilemapModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UI.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UIElementsModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UIElementsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UIElementsNativeModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UIElementsNativeModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UIModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UNETModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UNETModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UmbraModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UmbraModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityAnalyticsModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityAnalyticsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityConnectModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityConnectModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityCurlModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityCurlModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityTestProtocolModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityTestProtocolModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAssetBundleModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityWebRequestAssetBundleModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAudioModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityWebRequestAudioModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityWebRequestModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestTextureModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityWebRequestTextureModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestWWWModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.UnityWebRequestWWWModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.VFXModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.VFXModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.VRModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.VRModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.VehiclesModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.VehiclesModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.VideoModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.VideoModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.VirtualTexturingModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.VirtualTexturingModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.WindModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.WindModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.XRModule">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.XRModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>/home/user/ATT-Quest-Modding-dlls/questdlls/UnityEngine.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
